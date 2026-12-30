@@ -123,7 +123,7 @@ void MainWindow::ensureSettingsFileExists() {
     QFile file(userArgumentsPath());
     if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         QTextStream out(&file);
-        out << "-n uxplay-windows -nh";
+        out << "-n \"R U S K Mirror\" -nh";
         file.close();
     }
 }
@@ -151,37 +151,52 @@ QStringList MainWindow::getArgumentsFromFile() {
 
     qWarning().noquote()
         << "[arguments] Unable to read the selected file; using built-in defaults.";
-    return QStringList() << "-n" << "uxplay-windows" << "-nh";
+    return QStringList() << "-n" << "R U S K Mirror" << "-nh";
 }
 
 void MainWindow::setupUI() {
-    setWindowTitle("uxplay-windows");
+    setWindowTitle("R U S K Mirror");
     setWindowIcon(QApplication::windowIcon());
-    setFixedSize(320, 310);
+    setFixedSize(340, 330);
+    setStyleSheet(
+        "QWidget { background: #0b1226; color: #e8eefc; font-family: 'Yu Gothic UI', sans-serif; font-size: 13px; }"
+        "QLabel { color: #9fd8ff; font-size: 13px; padding: 6px; }"
+        "QCheckBox { spacing: 8px; padding: 4px; }"
+        "QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #3d5a8a; border-radius: 4px; background: rgba(255,255,255,0.06); }"
+        "QCheckBox::indicator:checked { background: #f4a7c3; border-color: #f4a7c3; }"
+        "QComboBox { background: rgba(255,255,255,0.07); border: 1px solid #3d5a8a; border-radius: 8px; padding: 6px 10px; }"
+        "QComboBox QAbstractItemView { background: #101a36; color: #e8eefc; selection-background-color: #27406e; }"
+        "QPushButton { background: rgba(255,255,255,0.07); border: 1px solid #3d5a8a; border-radius: 8px; padding: 8px 10px; text-align: left; }"
+        "QPushButton:hover { background: rgba(159,216,255,0.16); border-color: #9fd8ff; }"
+        "QPushButton:pressed { background: rgba(244,167,195,0.22); }"
+        "QMenu { background: #101a36; color: #e8eefc; border: 1px solid #3d5a8a; border-radius: 8px; padding: 4px; }"
+        "QMenu::item:selected { background: #27406e; border-radius: 4px; }"
+    );
+
 
     auto *central = new QWidget(this);
     setCentralWidget(central);
     auto *layout = new QVBoxLayout(central);
 
-    m_statusLabel = new QLabel("Initializing...", this);
+    m_statusLabel = new QLabel("初期化中...", this);
     m_statusLabel->setAlignment(Qt::AlignCenter);
     layout->addWidget(m_statusLabel);
 
     // Bluetooth Discovery Checkbox
-    m_bleCheckbox = new QCheckBox("Enable Bluetooth Discovery", this);
+    m_bleCheckbox = new QCheckBox("Bluetooth検出（通常は不要）", this);
     QSettings settings;
-    m_bleCheckbox->setChecked(settings.value("ble_enabled", true).toBool());
+    m_bleCheckbox->setChecked(settings.value("ble_enabled", false).toBool());
     connect(m_bleCheckbox, &QCheckBox::toggled, this, &MainWindow::toggleBle);
     layout->addWidget(m_bleCheckbox);
 
-    m_autostartCheckbox = new QCheckBox("Open uxplay-windows at login", this);
+    m_autostartCheckbox = new QCheckBox("ログイン時に起動", this);
     m_autostartCheckbox->setChecked(isAutostartEnabled());
     connect(m_autostartCheckbox, &QCheckBox::toggled,
             this, &MainWindow::toggleAutostart);
     layout->addWidget(m_autostartCheckbox);
 
     // Force Fullscreen Checkbox
-    m_fullscreenCheckbox = new QCheckBox("Force Fullscreen (must select renderer)", this);
+    m_fullscreenCheckbox = new QCheckBox("強制フルスクリーン（レンダラー選択必須）", this);
     m_fullscreenCheckbox->setChecked(
         settings.value("force_fs_enabled", false).toBool()
     );
@@ -191,10 +206,10 @@ void MainWindow::setupUI() {
 
     // Renderer dropdown
     m_rendererCombo = new QComboBox(this);
-    m_rendererCombo->addItem("Video Renderer (Auto)", "auto");
+    m_rendererCombo->addItem("映像レンダラー（自動）", "auto");
     m_rendererCombo->addItem("D3D11", "d3d11");
     m_rendererCombo->addItem("D3D12", "d3d12");
-    m_rendererCombo->addItem("Audio Only", "audio-only");
+    m_rendererCombo->addItem("音声のみ", "audio-only");
 
     {
         QString saved = settings.value("renderer_mode", "auto").toString();
@@ -209,19 +224,19 @@ void MainWindow::setupUI() {
     layout->addWidget(m_rendererCombo);
 
 
-    m_settingsBtn = new QPushButton("Edit UxPlay Arguments (Advanced)", this);
+    m_settingsBtn = new QPushButton("引数を編集（上級者向け）", this);
     connect(m_settingsBtn, &QPushButton::clicked, this, &MainWindow::openSettingsFile);
     layout->addWidget(m_settingsBtn);
 
-    m_listargsBtn = new QPushButton("List UxPlay arguments", this);
+    m_listargsBtn = new QPushButton("引数一覧", this);
     connect(m_listargsBtn, &QPushButton::clicked, this, &MainWindow::openListArgsFile);
     layout->addWidget(m_listargsBtn);
 
-    auto *logButton = new QPushButton("Open current log", this);
+    auto *logButton = new QPushButton("ログを開く", this);
     connect(logButton, &QPushButton::clicked, this, &MainWindow::openCurrentLog);
     layout->addWidget(logButton);
 
-    m_licenseBtn = new QPushButton("License Information", this);
+    m_licenseBtn = new QPushButton("ライセンス", this);
     connect(m_licenseBtn, &QPushButton::clicked, this, &MainWindow::showLicense);
     layout->addWidget(m_licenseBtn);
 
@@ -267,10 +282,10 @@ void MainWindow::setupTray() {
         trayIcon = QApplication::style()->standardIcon(QStyle::SP_MediaPlay);
     }
     m_tray->setIcon(trayIcon);
-    m_tray->setToolTip("uxplay-windows");
+    m_tray->setToolTip("R U S K Mirror");
 
     m_trayMenu = new QMenu(this);
-    m_trayMenu->addAction("Open current log", this, &MainWindow::openCurrentLog);
+    m_trayMenu->addAction("ログを開く", this, &MainWindow::openCurrentLog);
     m_trayMenu->addAction("Quit", this, &MainWindow::quit);
     m_trayMenu->addAction("Restart", this, &MainWindow::restartApplication);
 
@@ -575,7 +590,7 @@ void MainWindow::closeEvent(QCloseEvent *event) {
 }
 
 void MainWindow::updateStatus() {
-    QString status = m_running ? "UxPlay server running" : "UxPlay server stopped";
+    QString status = m_running ? "受信中 — iPhoneの画面ミラーリングから R U S K Mirror" : "停止中";
     m_statusLabel->setText(status);
     m_autostartCheckbox->setChecked(isAutostartEnabled());
 }
